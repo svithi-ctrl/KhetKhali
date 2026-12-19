@@ -70,4 +70,28 @@ class ExtractionTests(unittest.TestCase):
     def test_rule_source(self):
         self.assertEqual(extract_details('',now=self.now)['source'],'rules')
 
+
+class OptionalAITests(unittest.TestCase):
+    def setUp(self):
+        import extraction
+        self.module=extraction
+        self.now=datetime(2026,12,19,12,0,tzinfo=timezone.utc)
+    def test_offline_default_does_not_call_ai(self):
+        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'rules'}), patch.object(self.module,'_bedrock_extract') as ai:
+            self.assertEqual(self.module.extract_details('2 acre paddy',now=self.now)['source'],'rules')
+            ai.assert_not_called()
+    def test_ai_unavailable_falls_back(self):
+        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',side_effect=RuntimeError('offline')):
+            result=self.module.extract_details('2 acre paddy',now=self.now)
+            self.assertEqual(result['source'],'rules'); self.assertEqual(result['area'],2); self.assertIn('fallback_reason',result)
+    def test_invalid_ai_falls_back(self):
+        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',return_value={'area':-3}):
+            self.assertEqual(self.module.extract_details('2 acre paddy',now=self.now)['source'],'rules')
+    def test_valid_ai_requires_confirmation(self):
+        result_data={'location':'Moga','crop':'Paddy','area':2,'deadline':'2026-12-20T01:30:00Z'}
+        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',return_value=result_data):
+            result=self.module.extract_details('test',now=self.now)
+            self.assertEqual(result['source'],'ai'); self.assertEqual(result['deadline'],'2026-12-20T07:00:00+05:30')
+            self.assertEqual(set(result['ambiguous_fields']),{'location','crop','area','deadline'})
+
 if __name__=='__main__': unittest.main()
