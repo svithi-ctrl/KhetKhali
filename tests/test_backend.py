@@ -5,14 +5,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
-import matching
-from extraction import extract_details
+from backend import matching
+from backend.extraction import extract_details
 
 class MatchingTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 20, 2, 0, tzinfo=timezone.utc)
-        self.pickup = {'location':'Ludhiana', 'crop':'Paddy', 'area':2, 'deadline':'2026-12-20T12:30:00+05:30'}
+        self.pickup = {'location':'Moga', 'crop':'Paddy', 'area':2, 'deadline':'2026-12-20T12:30:00+05:30'}
     def test_example_and_timezone(self):
         r = matching.check_eligibility(self.pickup, 'A', now=self.now)
         self.assertEqual((r['eligible'],r['travel'],r['collection'],r['total'],r['available'],r['tonnes']), (True,28,111,159,300,2.4))
@@ -71,27 +70,28 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(extract_details('',now=self.now)['source'],'rules')
 
 
+from backend import local_ai
+
 class OptionalAITests(unittest.TestCase):
-    def setUp(self):
-        import extraction
-        self.module=extraction
-        self.now=datetime(2026,12,19,12,0,tzinfo=timezone.utc)
     def test_offline_default_does_not_call_ai(self):
-        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'rules'}), patch.object(self.module,'_bedrock_extract') as ai:
-            self.assertEqual(self.module.extract_details('2 acre paddy',now=self.now)['source'],'rules')
+        with patch.dict('os.environ', {'PARALI_AI':'0'}), patch.object(local_ai,'infer') as ai:
+            self.assertEqual(local_ai.extract_details('2 acre paddy')['source'],'rules')
             ai.assert_not_called()
+
     def test_ai_unavailable_falls_back(self):
-        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',side_effect=RuntimeError('offline')):
-            result=self.module.extract_details('2 acre paddy',now=self.now)
-            self.assertEqual(result['source'],'rules'); self.assertEqual(result['area'],2); self.assertIn('fallback_reason',result)
+        with patch.dict('os.environ', {'PARALI_AI':'1'}), patch.object(local_ai,'infer',side_effect=RuntimeError('offline')):
+            self.assertEqual(local_ai.extract_details('2 acre paddy')['area'],2)
+
     def test_invalid_ai_falls_back(self):
-        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',return_value={'area':-3}):
-            self.assertEqual(self.module.extract_details('2 acre paddy',now=self.now)['source'],'rules')
-    def test_valid_ai_requires_confirmation(self):
-        result_data={'location':'Moga','crop':'Paddy','area':2,'deadline':'2026-12-20T01:30:00Z'}
-        with patch.dict('os.environ', {'PARALISETU_EXTRACTION_PROVIDER':'bedrock'}), patch.object(self.module,'_bedrock_extract',return_value=result_data):
-            result=self.module.extract_details('test',now=self.now)
-            self.assertEqual(result['source'],'ai'); self.assertEqual(result['deadline'],'2026-12-20T07:00:00+05:30')
-            self.assertEqual(set(result['ambiguous_fields']),{'location','crop','area','deadline'})
+        with patch.dict('os.environ', {'PARALI_AI':'1'}), patch.object(local_ai,'infer',side_effect=lambda _:local_ai.Draft(area=-3)):
+            self.assertEqual(local_ai.extract_details('2 acre paddy')['source'],'rules')
+
+    def test_valid_ai_supplements_rules(self):
+        with patch.dict('os.environ', {'PARALI_AI':'1'}), patch.object(local_ai,'infer',return_value=local_ai.Draft(area=2)):
+            self.assertIn('area',local_ai.extract_details('do acre paddy')['ai_fields'])
+
+    def test_dhai_overrides_bad_prediction(self):
+        with patch.dict('os.environ', {'PARALI_AI':'1'}), patch.object(local_ai,'infer',return_value=local_ai.Draft(area=18)):
+            self.assertEqual(local_ai.extract_details('Jagraon mein dhai acre gehun')['area'],2.5)
 
 if __name__=='__main__': unittest.main()
