@@ -95,6 +95,17 @@ def public(row,state):
         data['estimates']=[evaluate(data,c['id'],state) for c in get_crews()]
         best=min((e for e in data['estimates'] if e['eligible']),key=lambda e:(e['total'],e['crew_id']),default=None)
         data['recommended']=best['crew_id'] if best else None
+        data['expired']=datetime.fromisoformat(data['deadline']) <= state[3]
+        data['suggestion']=None
+        if not best:
+            # Re-run dispatch with a relaxed deadline, preserving all other constraints.
+            probe={**data,'deadline':(state[3]+timedelta(days=1)).isoformat()}
+            options=[evaluate(probe,c['id'],state) for c in get_crews()]
+            first=min((e for e in options if e['eligible']),key=lambda e:e['total'],default=None)
+            if first:
+                finish=datetime.fromisoformat(first['finish'])
+                target=finish.replace(second=0,microsecond=0)+timedelta(minutes=30-finish.minute%15)
+                data['suggestion']=dict(crew_id=first['crew_id'],finish=first['finish'],deadline=target.isoformat())
         data['released']=sorted(c for p,c in state[2] if p==data['id'])
     return data
 
@@ -193,6 +204,33 @@ def cancel(pickup_id: str, body: Cancellation):
             raise HTTPException(409, "Only open pickups can be cancelled.")
         db.execute("UPDATE pickups SET status='cancelled' WHERE id=?", (pickup_id,))
         return public(find(db, pickup_id),availability(db))
+
+
+class Revision(PickupRequest):
+    cancel_token: str
+    previous_deadline: AwareDatetime
+    extension: bool = False
+
+
+@app.post("/pickups/{pickup_id}/edit")
+def edit_pickup(pickup_id: str, body: Revision):
+    with closing(connect()) as db,db:
+        db.execute("BEGIN IMMEDIATE")
+        row=find(db,pickup_id)
+        if not row['cancel_token'] or row['cancel_token']!=body.cancel_token:
+            raise HTTPException(403,"Only the original browser can edit this request.")
+        if row['status']!='open' or datetime.fromisoformat(row['deadline'])!=body.previous_deadline:
+            raise HTTPException(409,"Request changed. Refresh and try again.")
+        if not town(body.location) or body.deadline<=datetime.now(timezone.utc):
+            raise HTTPException(422,"Choose a supported town and a future deadline.")
+        if body.extension and body.deadline<=body.previous_deadline:
+            raise HTTPException(422,"Pick a later deadline.")
+        db.execute("UPDATE pickups SET location=?,area=?,crop=?,deadline=? WHERE id=?",
+                   (body.location.strip(),body.area,body.crop,body.deadline.astimezone(timezone.utc).isoformat(),pickup_id))
+        updated=public(find(db,pickup_id),availability(db))
+        if body.extension and not updated['recommended']:
+            raise HTTPException(409,"No crew can meet this time now. Refresh for a new estimate.")
+        return updated
 
 
 @app.post("/pickups/{pickup_id}/{action}")

@@ -9,3 +9,5 @@ See /docs for interactive schemas. Send JSON. Use a timezone offset on all deadl
 - POST /pickups/{id}/cancel with cancel_token cancels an open request.
 
 403 indicates an invalid cancellation token, 404 a missing pickup, 409 an incompatible status or crew, 422 invalid input or an ineligible claim. Crew selection is a simulation. Never expose this API publicly.
+
+POST /pickups/{id}/edit accepts the same fields as creation with cancel_token, previous_deadline and optional extension. The owner can edit open requests, including expired ones. An extension must move the deadline later and have an eligible crew at save time. A stale deadline or a changed booking returns 409. A suggestion is an estimate, never a reservation.

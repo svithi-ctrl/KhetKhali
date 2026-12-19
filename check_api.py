@@ -59,6 +59,22 @@ with TemporaryDirectory() as folder:
             assert sorted(pool.map(same_crew,jobs))==[200,422]
         urgent=call("POST","/pickups",201,{**body,"deadline":(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()})
         assert urgent["recommended"] is None
+        extension_path="/pickups/"+urgent["id"]+"/edit"
+        change={**body,"deadline":urgent["suggestion"]["deadline"],"previous_deadline":urgent["deadline"],
+                "cancel_token":urgent["cancel_token"],"extension":True}
+        call("POST",extension_path,403,{**change,"cancel_token":"bad"})
+        call("POST",extension_path,409,{**change,"deadline":(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat()})
+        assert call("GET","/pickups/"+urgent["id"],200)["deadline"]==urgent["deadline"]
+        candidate=urgent["suggestion"]["crew_id"]
+        competing=call("POST","/pickups",201,{**body,"deadline":(datetime.now(timezone.utc)+timedelta(hours=12)).isoformat()})
+        call("POST","/pickups/"+competing["id"]+"/claim",200,{"crew_id":candidate})
+        call("POST",extension_path,409,change)
+        call("POST","/pickups/"+competing["id"]+"/release",200,{"crew_id":candidate})
+        assert call("POST",extension_path,200,change)["recommended"]==candidate
+        call("POST",extension_path,409,change)
+        heavy=call("POST","/pickups",201,{**body,"area":100})
+        assert heavy["suggestion"] is None
+        call("POST",path+"/edit",409,{**change,"cancel_token":row["cancel_token"]})
         Path("examples.json").write_text(json.dumps(examples, indent=2, ensure_ascii=False))
         print("Tests passed. API requests and responses saved in examples.json.")
 

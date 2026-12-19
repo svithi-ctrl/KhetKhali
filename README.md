@@ -32,3 +32,6 @@ flowchart TD
 - Totals use crew-reported completions and assumed residue per acre. They do not measure actual emissions avoided. A demo completion can be recorded immediately.
 - The role selector simulates identities. There is no crew authentication. Use fictional data on localhost only. Farmer cancellation uses a token stored by that browser. Data stays in backend/paralisetu.db. New folders start empty.
 - AI-assisted development included ChatGPT/Codex. The interface labels its AI-generated field illustration. See DEMO.md for the walkthrough.
+
+### When the deadline is too tight
+Check the earliest feasible finish and choose **Extend deadline**. A suggested time includes extra room for the farmer to respond. The API checks availability again on save. If no available crew has suitable capacity or equipment, changing the time alone cannot help. Use **Edit request** for corrections. Crew filters separate expired jobs from the current list. Platform totals include all crews.

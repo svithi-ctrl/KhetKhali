@@ -30,6 +30,7 @@ const API = (() => {
       catch (_) { const error = new Error(`Request ${row.id} was created, but this browser could not save its cancellation token. Do not submit again.`); error.created=true; throw error; }
       return owned(row);
     },
+    edit: (id,data) => post('/pickups/'+encodeURIComponent(id)+'/edit',{...data,cancel_token:tokens()[id]}),
     changeJob: (id,crew_id,action)=>post("/pickups/"+encodeURIComponent(id)+"/"+action,{crew_id}),
     claim: async (id, crewId) => owned(await post('/pickups/'+encodeURIComponent(id)+'/claim',{crew_id:crewId})),
     cancel: async id => { const token=tokens()[id]; if(!token) throw new Error('The cancellation token is not available in this browser.'); return owned(await post('/pickups/'+encodeURIComponent(id)+'/cancel',{cancel_token:token})); },
