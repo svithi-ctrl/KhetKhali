@@ -1,9 +1,18 @@
 # KhetKhali
+
 **One field. One deadline. More than one crew.**
 
-A farmer in Moga needs 10 acres of paddy residue collected in six hours. At our assumed 1.2 tonnes per acre, the load is 12 tonnes. The largest vehicle can carry 10. How much should each crew take, how early can they finish together, and what happens when a baler breaks down?
+Between harvest and winter sowing, farmers have little time to clear stubble. Burning it can leave nearby families breathing smoke, especially on still winter mornings. KhetKhali helps farmers find a collection plan that fits their sowing deadline, giving them a practical alternative to burning.
 
-KhetKhali is a local scheduling prototype for winter stubble collection in Punjab. It compares teams, reserves assignments together and recalculates the unfinished acreage after a withdrawal.
+## How crews split a field before winter sowing
+
+Imagine a farmer with **10 acres and six hours**. In our demo, that means 12 tonnes of paddy residue. The biggest truck carries 10 tonnes. Even the fastest crew cannot take it all in one trip.
+
+KhetKhali compares how soon different teams can finish, splits the acreage across crews and reserves them together. If a baler breaks down after four acres are cleared, the farmer can replan **only the remaining six**. Crews keep credit for completed work.
+
+The goal is to help farmers sow on time and spare nearby communities smoke from avoidable fires. The prototype tracks acres cleared and estimates residue collected. It does not measure changes in air quality.
+
+**Built locally with AWS open-source tools.** Java code running on Amazon Corretto compares collection plans. Strands Agents connects to a local Qwen model through Ollama to help fill in pickup details from English, Hindi or Hinglish messages.
 
 ## Run
 Use Python 3.11–3.13 on macOS or Linux, with Bash, curl, tar and shasum. First setup downloads and checks Amazon Corretto 21 and installs Python packages. No AWS account or cloud keys are needed.
@@ -55,4 +64,4 @@ Ten approximate Punjab town centres, fictional crew bases, 1.2 times straight-li
 ## Related work and credits
 The project began under the working title ParaliSetu. During final review we discovered [Parali Setu](https://builder.aws.com/content/3KYnNAVsbhoSxVTOdFs3TLY7oy2/parali-setu-building-a-stubble-marketplace-on-aws-in-four-days), a marketplace, and [ClearSky](https://www.akkki.tech/blog/clearsky-stubble-burning-whatsapp), which describes capacity-aware matching and retrying offers. We renamed our project and focused this iteration on parallel allocation and recovery of partially cleared fields. The earlier name remains in Git history.
 
-Built by Svithi and Tushar for Winter Hacks. Development assistance included ChatGPT/Codex. The field illustration is AI-generated. The optional extraction path uses Strands Agents, Ollama and Qwen2.5. The app also uses FastAPI, Pydantic, Uvicorn, HTTPX, SQLite and Amazon Corretto. See requirements.txt and the launch scripts.
+Built by Svithi and Tushar for Winter Hacks. Development assistance included ChatGPT/Codex. The optional extraction path uses Strands Agents, Ollama and Qwen2.5. The app also uses FastAPI, Pydantic, Uvicorn, HTTPX, SQLite and Amazon Corretto. See requirements.txt and the launch scripts.
