@@ -44,3 +44,39 @@
 @media(max-width:960px){.comparison{grid-template-columns:1fr}}
 @media(max-width:520px){.crew-compare{padding:10px}.crew-compare table{font-size:12px}.crew-compare th,.crew-compare td{padding:8px 3px}.request-card{padding:14px}.request-action .button{width:100%}}
 @media(max-width:520px){#toast{top:76px;bottom:auto;pointer-events:none;max-width:90vw}}
+.plans{border-radius:12px;background:#fff;padding:16px;margin:12px 0 16px;border:1px solid #cfddcb;line-height:1.5}
+.plan-title{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:#48694a}
+.option{padding:14px 0;border-bottom:1px solid #dce5d7}
+.plan-head,.portion,.assignment,.job-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plan-head strong{font-size:19px}.plan-head span{font-weight:600;font-size:12px;color:#476551}
+.ribbon{display:flex;gap:3px;height:9px;border-radius:6px;overflow:hidden;margin:10px 0}
+.stripe-A{background:#276446}.stripe-B{background:#dfaa3d}.stripe-C{background:#779d7c}
+.portion{font-size:14px;padding:5px 0}.timing{font-size:14px;font-weight:600;margin:9px 0}
+.team-note{background:#fff2d9;padding:14px;border-radius:9px;color:#72461e;font-weight:600;margin:12px 0}
+.assignment{padding:13px 0;border-bottom:1px solid #dce3da}.assignment small,.plans small{display:block;margin-top:6px;color:#48634c}
+.teamcard progress{width:100%;height:14px;accent-color:#2e694a}
+.status.coordinated{background:#efe7ff;color:#5a3585}
+.plans .button,.job-controls .button,#scenario{padding:11px 17px;min-height:42px;font-size:14px}
+.assist-row{flex-wrap:wrap}.comparison:has(.plans){grid-template-columns:1fr}
+.comparison .plans,.teamcard .plans,#farmerRequests .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+.plans .plan-title,.plans>small,.plans>.team-note{grid-column:1/-1}
+.plans .option{padding:14px;border:1px solid #d4e2d4;border-radius:10px}
+@media(max-width:620px){.brand{font-size:21px}.plans{padding:9px}.plans .option{padding:10px}.brand small{letter-spacing:1px}.job-controls{justify-content:start}}
+.plans:has(.option + .option){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.plans:not(:has(.option + .option)){grid-template-columns:1fr!important}
+@media(max-width:850px){.plans:has(.option + .option){grid-template-columns:1fr!important}}
+.crew-compare:has(.plans) .best.solo-note{background:#edf2e5;color:#264936;border:1px solid #d7e3cd}
+.reserve-note{font-size:13px;line-height:1.55;padding:6px 0;color:#4a634b}
+
+/* Keep the caption below the actions even when the headline wraps. */
+.hero { display:flex; flex-direction:column; height:auto; min-height:590px; }
+.hero-content { padding-right:0; width:93.8%; }
+.hero-actions { flex-wrap:wrap; row-gap:18px; }
+.hero-caption { position:relative; inset:auto; margin:auto 6.2% 0; padding:36px 0 32px; }
+.hero-caption > :first-child { white-space:nowrap; }
+@media (max-width:700px) {
+  .hero { min-height:560px; }
+  .hero-content { width:93%; padding-top:64px; }
+  .hero-caption { margin-inline:7%; padding-bottom:42px; }
+  .caption-line { width:32px; flex-shrink:0; }
+}

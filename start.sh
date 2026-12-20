@@ -8,6 +8,7 @@ fi
 if [ ! -f .venv/setup-complete ]; then
     .venv/bin/python -m pip install -r requirements.txt
     .venv/bin/python check_api.py
+    .venv/bin/python check_split.py
     touch .venv/setup-complete
 fi
 echo "Open http://127.0.0.1:8010 in your browser"

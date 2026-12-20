@@ -1,8 +1,8 @@
-/* API adapter for Svithi's FastAPI backend. Set window.PARALISETU_API_BASE_URL
+/* API adapter for Svithi's FastAPI backend. Set window.KHETKHALI_API_BASE_URL
    before loading this script for deployment; localhost is for laptop demos only. */
 const API = (() => {
-  const base = (window.PARALISETU_API_BASE_URL || (['5500','5173','3000'].includes(location.port) ? 'http://127.0.0.1:8000' : location.origin)).replace(/\/$/, '');
-  const tokenKey = 'paralisetu_cancel_tokens_v1';
+  const base = (window.KHETKHALI_API_BASE_URL || (['5500','5173','3000'].includes(location.port) ? 'http://127.0.0.1:8000' : location.origin)).replace(/\/$/, '');
+  const tokenKey = 'khetkhali_cancel_tokens_v1';
   function tokens() { try { return JSON.parse(localStorage.getItem(tokenKey) || '{}'); } catch (_) { return {}; } }
   function owned(row) { return {...row, owner: tokens()[row.id] ? 'you' : 'other'}; }
   async function request(path, options={}) {
@@ -31,6 +31,8 @@ const API = (() => {
       return owned(row);
     },
     edit: (id,data) => post('/pickups/'+encodeURIComponent(id)+'/edit',{...data,cancel_token:tokens()[id]}),
+    reserve:(id,key)=>post('/pickups/'+encodeURIComponent(id)+'/reserve',{key,cancel_token:tokens()[id]}),
+    share:(id,data)=>post('/pickups/'+encodeURIComponent(id)+'/share',data),
     changeJob: (id,crew_id,action)=>post("/pickups/"+encodeURIComponent(id)+"/"+action,{crew_id}),
     claim: async (id, crewId) => owned(await post('/pickups/'+encodeURIComponent(id)+'/claim',{crew_id:crewId})),
     cancel: async id => { const token=tokens()[id]; if(!token) throw new Error('The cancellation token is not available in this browser.'); return owned(await post('/pickups/'+encodeURIComponent(id)+'/cancel',{cancel_token:token})); },

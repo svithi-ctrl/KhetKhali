@@ -1,14 +1,15 @@
-# Recording plan · target 2 minutes 30 seconds
-Use a fresh folder and two browser tabs. Show the running app. Keep personal data and secrets out of the recording.
+# KhetKhali · 2 minute 35 second recording
 
-**0:00–0:15** A farmer needs stubble cleared before a deadline. A nearby tractor may lack capacity or time. Show the two roles.
+Launch bash record-demo.sh and open http://127.0.0.1:8011 twice in the same browser. Stop and restart for a new take. Use a fictional farmer. No real crew is contacted.
 
-**0:15–0:45** Click Use example. Review Moga, Paddy and 2 acres. Change the deadline to three hours from now in India time. Post. If you tested the model successfully, show the word-based example from check_ai.py and the actual source. Otherwise describe the rules-based autofill.
+**0:00–0:15** “The farmer has six hours to clear ten acres. The crop residue weighs an estimated twelve tonnes. Our biggest vehicle can carry ten. What if we could share one field?”
 
-**0:45–1:10** Show the comparison. On a fresh run Crew A is closer, Crew C finishes sooner, and B misses the deadline. Show the Corretto version on the comparison and the calculation in Dispatch.java. Distances are estimates.
+**0:15–0:40** Farmer → Try 10 acres · 6 hours. The shortcut sets the deadline relative to now. Check Moga, Paddy and 10. If showing live AI, first type “Moga mein do acre dhan kal subah 7 baje” and show the actual source label before switching to the 10-acre preset. Explain that Strands calls Qwen locally and farmers review suggestions. If the label says rules, describe rule-based extraction only.
 
-**1:10–1:45** In the crew tab select C and claim. Return to the farmer tab to show confirmation. Imagine the baler breaks down. Release as C and show the new recommendation for A. Refresh if needed.
+**0:40–1:10** Post. Show that no one crew qualifies. Compare 4 h 06 min with 4 h 45 min. “The Java solver runs on Amazon Corretto. It divides the field into tenths of an acre and finds the earliest time each combination can finish. We can keep B available and still finish on time.” Click Reserve A + C and confirm. Crew bookings are simulated.
 
-**1:45–2:10** Claim as A. Simulate completion using Mark collected. Show the farmer confirmation and crew totals for two acres and 2.4 estimated tonnes. Explain that crew completion is self-reported.
+**1:10–1:45** In the crew tab select A → My bookings → Report breakdown → enter 2. “A cleared two acres before breaking down. C keeps its share. We need help on only 2.1 acres.” Return to Farmer. Wait for the refresh or switch browser tabs. Click Assign B and confirm.
 
-**2:10–2:30** Show the README diagram. Explain that SQLite protects simultaneous claims and Corretto checks feasibility. Mention Strands and Ollama only to the extent demonstrated. Close with the benefit of seeing a backup crew while there is still time.
+**1:45–2:15** In the crew tab select B → Finish my share. Select C → Finish my share. Show 1 completed field, 10 acres, 12 estimated tonnes. Explain that completion is being simulated. SQLite protects against duplicate claims.
+
+**2:15–2:35** Show the README architecture and Corretto version printed at launch. “The plan uses simulated crew data across ten Punjab towns. Our goal is to give farmers another option before they run out of time to clear a field.”
