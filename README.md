@@ -1,6 +1,8 @@
 # KhetKhali
 
-**One field. One deadline. More than one crew.**
+**Clear the field. Beat the deadline. Skip the burn.**
+
+KhetKhali uses AI to understand farmers’ requests and coordinates multiple pickup crews to clear crop residue before winter sowing, offering a practical alternative to stubble burning.
 
 Between harvest and winter sowing, farmers have little time to clear stubble. Burning it can leave nearby families breathing smoke, especially on still winter mornings. KhetKhali helps farmers find a collection plan that fits their sowing deadline, giving them a practical alternative to burning.
 
