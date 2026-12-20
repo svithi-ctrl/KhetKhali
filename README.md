@@ -1,34 +1,58 @@
-# ParaliSetu
-A farmer has three hours to clear a field. Which collection crew can actually finish in time? ParaliSetu compares arrival, equipment, load, collection time and a 20-minute buffer. If a crew withdraws, the farmer sees the next feasible option.
+# KhetKhali
+**One field. One deadline. More than one crew.**
 
-## Run locally
-Use a fresh directory, Python 3.11–3.13 and a Mac or Linux laptop with bash, curl, tar and shasum. First launch needs internet to download dependencies and verify Amazon Corretto 21. No AWS credentials or paid services are used.
+A farmer in Moga needs 10 acres of paddy residue collected in six hours. At our assumed 1.2 tonnes per acre, the load is 12 tonnes. The largest vehicle can carry 10. How much should each crew take, how early can they finish together, and what happens when a baler breaks down?
 
-- Run `bash start.sh` for the rules-only language extractor and full scheduling demo.
-- For AI, install and open [Ollama](https://ollama.com/download/mac), then run `bash start-ai.sh`. The launcher downloads Qwen2.5 7B if missing, installs Strands and warms up the model.
-- Open http://127.0.0.1:8010 in two tabs. Use farmer and crew views. Stop with Ctrl+C before switching modes. API docs at http://127.0.0.1:8010/docs.
-- Run `.venv/bin/python check_ai.py` in a second terminal in the same folder to test three live model examples. It creates no bookings. A REVIEW result means inspect the returned fields and source before recording.
-- Run `bash -c 'source setup.sh && .venv/bin/python check_api.py'` after installation to check the backend in a temporary SQLite database.
+KhetKhali is a local scheduling prototype for winter stubble collection in Punjab. It compares teams, reserves assignments together and recalculates the unfinished acreage after a withdrawal.
+
+## Run
+Use Python 3.11–3.13 on macOS or Linux, with Bash, curl, tar and shasum. First setup downloads and checks Amazon Corretto 21 and installs Python packages. No AWS account or cloud keys are needed.
+
+- **Standard** · Run `bash start.sh` and open http://127.0.0.1:8010. Multilingual rules work without a model.
+- **Optional local AI** · Install and open [Ollama](https://ollama.com/download), then run `bash start-ai.sh` instead. First use downloads Qwen2.5 7B, around 4.7 GB. Run `.venv/bin/python check_ai.py` separately while this server runs to check model contributions.
+- **Fresh rehearsal** · After setup, run `bash record-demo.sh` and open http://127.0.0.1:8011 in two tabs of one browser. Each launch uses a disposable database. This launcher can also reuse the team's earlier local runtime on macOS. Stop with Ctrl+C. See [the recording guide](DEMO.md).
+
+## Try the failure case
+Choose Farmer → Try 10 acres · 6 hours → Post. On a fresh run at Moga, compare these simulated estimates.
+
+| Plan | A | B | C | Time until the last crew finishes |
+|---|---:|---:|---:|---:|
+| Fastest | 3.8 ac | 1.4 ac | 4.8 ac | 4 h 06 min |
+| Keep B available | 4.1 ac | — | 5.9 ac | 4 h 45 min |
+
+Reserve A + C. As A, report a breakdown after clearing 2 acres. The farmer can assign B the remaining 2.1 acres. C keeps its original 5.9. Once B and C finish, the platform counts one completed field, 10 acres and 12 estimated tonnes.
+
+## How the scheduler works
+Each eligible vehicle offers an ordered sequence of 0.1-acre increments. Each increment has a completion minute based on travel, cumulative work at the crew's rate, loading and a 20-minute buffer. Amazon Corretto runs the Java solver in Dispatch.java. For each subset of available crews, it selects the earliest increments until the full demand is covered. Every earlier increment for a crew is included before a later one. No earlier finish could cover enough increments. Ties use crew ID. The interface shows the fastest plan and alternatives that use fewer crews.
+
+A SQLite write transaction rechecks the selected plan and reserves its shares together. A crew can have only one active job across both solo and group paths. On breakdown the server records work already done in tenths of an acre, preserves other assignments and excludes the crew that withdrew. It suggests a replacement for the uncovered amount. If no crew is free, try again after another crew finishes. A time extension is offered only when a later estimate can work with the available equipment.
 
 ## Architecture
 ```mermaid
 flowchart TD
-    UI[Farmer and crew views] --> API[FastAPI]
-    API --> Rules[Local language rules]
+    Farmer[Farmer view] --> API[FastAPI]
+    Crew[Crew view] --> API
+    API --> Rules[Language rules]
     API --> Strands[Strands Agents]
-    Strands --> Qwen[Ollama · Qwen 2.5 7B]
-    API --> Schedule[Availability and ranking]
-    Schedule --> Java[Dispatch.java · Amazon Corretto 21]
-    Schedule --> DB[(SQLite)]
+    Strands --> Qwen[Local Ollama and Qwen]
+    API --> State[Availability and remaining acreage]
+    State --> Java[Amazon Corretto 21 · Dispatch.java]
+    API --> DB[(SQLite reservations and progress)]
 ```
 
-**Amazon Corretto** executes travel, loading, capacity, equipment and deadline checks. Python estimates distance, caches equivalent Java calculations and ranks eligible crews by earliest finish, then crew ID. SQLite serializes competing writes. The system recommends a crew and waits for an explicit claim.
+The language model drafts fields for review. Deterministic rules take priority for known inputs including dhai. If local inference fails, the rules remain available. The model cannot reserve crews. See [API notes](API.md).
 
-**Strands Agents** calls a local model to supplement regex extraction. Suggestions can be wrong. Existing rule values take priority. The farmer checks all fields before posting. If the model is unavailable, slow, busy or returns unusable output the form can still use rules. A field listed in ai_fields came from the model. A combined source label may also indicate that the model agreed with the rules.
+## Verify
+After setup, in the project directory run
+```bash
+bash -c 'source setup.sh && .venv/bin/python -m unittest discover -s tests && .venv/bin/python check_api.py && .venv/bin/python check_split.py'
+```
+The integration checks use temporary databases. The language model is optional for the scheduling tests.
 
-## Demo assumptions and limits
-- Ten Punjab town centres, fictional crew bases and speeds. Distance is great-circle distance multiplied by 1.2, minimum 1 km. These are illustrative estimates without road or traffic data. See backend/places.py. Unsupported towns are rejected.
-- One active pickup per crew. A busy crew stays blocked until completion or withdrawal, even after its estimated finish. After completion its next journey starts from the last town. No future booking queue. Releasing a job excludes that crew from the same job. Other crews must claim it themselves.
-- Totals use crew-reported completions and assumed residue per acre. They do not measure actual emissions avoided. A demo completion can be recorded immediately.
-- The role selector simulates identities. There is no crew authentication. Use fictional data on localhost only. Farmer cancellation uses a token stored by that browser. Data stays in backend/paralisetu.db. New folders start empty.
-- AI-assisted development included ChatGPT/Codex. The interface labels its AI-generated field illustration. See DEMO.md for the walkthrough.
+## Scope
+Ten approximate Punjab town centres, fictional crew bases, 1.2 times straight-line distance, assumed yields, and one load per assignment. Work is divided by acreage, without GPS boundaries, traffic, weather, equipment failure predictions or routing between strips. Crews are simulated as pre-authorized for group dispatch. The farmer chooses a plan. These are separate from individually accepted solo claims. The demo role switcher is not authentication. Keep it on localhost and use fictional data. Completion is self-reported. The counts are estimates, not measured emissions reductions.
+
+## Related work and credits
+The project began under the working title ParaliSetu. During final review we discovered [Parali Setu](https://builder.aws.com/content/3KYnNAVsbhoSxVTOdFs3TLY7oy2/parali-setu-building-a-stubble-marketplace-on-aws-in-four-days), a marketplace, and [ClearSky](https://www.akkki.tech/blog/clearsky-stubble-burning-whatsapp), which describes capacity-aware matching and retrying offers. We renamed our project and focused this iteration on parallel allocation and recovery of partially cleared fields. The earlier name remains in Git history.
+
+Built by Svithi and Tushar for Winter Hacks. Development assistance included ChatGPT/Codex. The field illustration is AI-generated. The optional extraction path uses Strands Agents, Ollama and Qwen2.5. The app also uses FastAPI, Pydantic, Uvicorn, HTTPX, SQLite and Amazon Corretto. See requirements.txt and the launch scripts.

@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-DATABASE = Path(__file__).resolve().parent / "paralisetu.db"
+DATABASE = Path(__file__).resolve().parent / "khetkhali.db"
 
 
 def create_database():
@@ -28,3 +28,9 @@ def create_database():
             if name not in columns:
                 db.execute(f"ALTER TABLE pickups ADD COLUMN {name} {kind}")
 
+        db.execute("""CREATE TABLE IF NOT EXISTS shares (
+            id INTEGER PRIMARY KEY, pickup TEXT NOT NULL, crew TEXT NOT NULL,
+            units INTEGER NOT NULL CHECK(units>0), done INTEGER NOT NULL DEFAULT 0,
+            phase TEXT NOT NULL, started TEXT NOT NULL, finish TEXT NOT NULL, ended TEXT,
+            CHECK(done BETWEEN 0 AND units))""")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_active_share ON shares(crew) WHERE phase='active'")

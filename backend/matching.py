@@ -1,5 +1,5 @@
 from .places import TOWNS, BASES, distance, town
-"""Demo crew matching for ParaliSetu; requires Amazon Corretto 21.
+"""Demo crew matching for KhetKhali; requires Amazon Corretto 21.
 
 Times are calculated in minutes; deadlines must include a UTC offset (or Z).
 Booking status is deliberately not checked here. The booking endpoint must
@@ -20,6 +20,7 @@ if "Corretto" not in ENGINE:
 @lru_cache(maxsize=1024)
 def dispatch(*inputs):
     output = subprocess.check_output(COMMAND + list(map(str, inputs)), text=True, timeout=10)
+    if inputs[0]=="split": return output
     travel, collection, total, decision = output.split()
     return int(travel), int(collection), int(total), decision
 
